@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>오늘 뭐 먹지? 🍜</title>
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  * { -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .mesh-bg {
+    background:
+      radial-gradient(at 20% 20%, #ff9a8b 0px, transparent 50%),
+      radial-gradient(at 80% 10%, #feca57 0px, transparent 50%),
+      radial-gradient(at 80% 80%, #a55eea 0px, transparent 50%),
+      radial-gradient(at 20% 80%, #ff6b9d 0px, transparent 50%),
+      linear-gradient(135deg, #ff6348 0%, #c44569 100%);
+    background-size: 200% 200%;
+    animation: meshShift 18s ease infinite;
+  }
+  @keyframes meshShift {
+    0%, 100% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+  }
+
+  .glass {
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-12px) rotate(2deg); }
+  }
+  .animate-float { animation: float 3.5s ease-in-out infinite; }
+
+  @keyframes slideUp {
+    from { transform: translateY(24px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .animate-slide-up { animation: slideUp 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-in { animation: fadeIn 0.7s ease-out; }
+
+  @keyframes pop {
+    0% { transform: scale(0.6); opacity: 0; }
+    60% { transform: scale(1.08); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+  .animate-pop { animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+  @keyframes spin {
+    0% { transform: rotateX(0deg); }
+    100% { transform: rotateX(360deg); }
+  }
+  .roulette-emoji {
+    display: inline-block;
+    animation: spin 0.4s linear infinite;
+  }
+
+  @keyframes shimmer {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+  .animate-shimmer { animation: shimmer 1.5s ease-in-out infinite; }
+
+  .btn-press { transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+  .btn-press:hover { transform: translateY(-2px) scale(1.02); }
+  .btn-press:active { transform: translateY(0) scale(0.97); }
+
+  /* Hide scrollbar on tag chips */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+</style>
+</head>
+<body class="mesh-bg min-h-screen text-white overflow-x-hidden">
+
+  <main class="max-w-md mx-auto min-h-screen flex flex-col px-6 pb-6">
+
+    <!-- Header -->
+    <header class="pt-10 pb-6 animate-fade-in">
+      <div class="flex items-center gap-2 text-xs font-bold tracking-[0.2em] text-white/70 mb-3">
+        <span class="w-1.5 h-1.5 bg-white rounded-full animate-shimmer"></span>
+        TODAY'S PICK
+      </div>
+      <h1 class="text-5xl font-black tracking-tight leading-tight">
+        오늘<br>뭐 먹지?
+      </h1>
+      <p class="text-white/75 mt-3 text-base">
+        메뉴 고민은 이제 그만, 운명에 맡겨봐 🎲
+      </p>
+    </header>
+
+    <!-- Card -->
+    <div class="flex-1 flex items-center justify-center py-4">
+      <div id="card" class="glass rounded-[32px] p-7 w-full shadow-2xl shadow-black/30 animate-slide-up"></div>
+    </div>
+
+    <!-- Stats -->
+    <div id="stats" class="text-center text-white/60 text-xs font-medium py-3 animate-fade-in">
+      지금까지 <span id="count" class="text-white font-bold">0</span>번 뽑았어요
+    </div>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed left-1/2 bottom-10 glass px-6 py-3 rounded-full shadow-2xl text-sm font-semibold opacity-0 pointer-events-none transition-all duration-300" style="transform: translate(-50%, 20px);">
+    복사됐어요 ✨
+  </div>
+
+  <script>
+    const foods = [
+      { name: '김치찌개', emoji: '🍲', desc: '얼큰한 국물이 필요한 날', tag: '한식' },
+      { name: '삼겹살', emoji: '🥓', desc: '오늘 같은 날엔 고기지!', tag: '한식' },
+      { name: '비빔밥', emoji: '🥗', desc: '건강하게, 그리고 든든하게', tag: '한식' },
+      { name: '냉면', emoji: '🍜', desc: '시원하게 한 그릇 싹', tag: '한식' },
+      { name: '국밥', emoji: '🍚', desc: '속풀이엔 뜨끈한 국밥', tag: '한식' },
+      { name: '삼계탕', emoji: '🐔', desc: '보양이 필요한 순간', tag: '한식' },
+      { name: '떡볶이', emoji: '🌶️', desc: '매콤달콤한 작은 행복', tag: '분식' },
+      { name: '김밥', emoji: '🍙', desc: '간단하게 한 줄 어때?', tag: '분식' },
+      { name: '라볶이', emoji: '🍜', desc: '떡볶이에 라면까지, 욕심쟁이', tag: '분식' },
+      { name: '짜장면', emoji: '🍝', desc: '검은 유혹은 거부할 수 없어', tag: '중식' },
+      { name: '짬뽕', emoji: '🍜', desc: '매운 국물로 스트레스 해소', tag: '중식' },
+      { name: '탕수육', emoji: '🍖', desc: '부먹? 찍먹? 선택은 자유', tag: '중식' },
+      { name: '마라탕', emoji: '🌶️', desc: '혀가 얼얼해도 못 멈춰', tag: '중식' },
+      { name: '초밥', emoji: '🍣', desc: '입에서 녹는 신선함', tag: '일식' },
+      { name: '라멘', emoji: '🍜', desc: '진한 국물에 빠져볼까', tag: '일식' },
+      { name: '돈카츠', emoji: '🍱', desc: '바삭한 겉, 촉촉한 속', tag: '일식' },
+      { name: '우동', emoji: '🥢', desc: '쫄깃한 면발에 따뜻한 국물', tag: '일식' },
+      { name: '규동', emoji: '🍚', desc: '덮밥의 정석, 실패가 없어', tag: '일식' },
+      { name: '파스타', emoji: '🍝', desc: '오늘은 유럽 무드로', tag: '양식' },
+      { name: '피자', emoji: '🍕', desc: '나눠먹으면 두 배 행복', tag: '양식' },
+      { name: '햄버거', emoji: '🍔', desc: '한 손에 가득 담은 만족', tag: '양식' },
+      { name: '스테이크', emoji: '🥩', desc: '오늘은 좀 특별한 날', tag: '양식' },
+      { name: '샐러드', emoji: '🥗', desc: '가볍게, 그리고 상쾌하게', tag: '양식' },
+      { name: '쌀국수', emoji: '🍜', desc: '고수 넣을래 말래?', tag: '아시안' },
+      { name: '팟타이', emoji: '🍤', desc: '달콤짭쪼름한 이국적 맛', tag: '아시안' },
+      { name: '치킨', emoji: '🍗', desc: '오늘도 치느님과 함께', tag: '치킨' },
+      { name: '족발', emoji: '🐷', desc: '야식엔 역시 이거지', tag: '야식' },
+      { name: '보쌈', emoji: '🥬', desc: '쌈 싸먹는 재미가 최고', tag: '야식' },
+      { name: '곱창', emoji: '🔥', desc: '불판 위 지글지글', tag: '야식' },
+      { name: '타코', emoji: '🌮', desc: '한 입에 세계 여행', tag: '양식' },
+    ];
+
+    const card = document.getElementById('card');
+    const toast = document.getElementById('toast');
+    const countEl = document.getElementById('count');
+    let currentFood = null;
+    let lastIdx = -1;
+    let pickCount = 0;
+
+    function renderInitial() {
+      card.innerHTML = `
+        <div class="text-center py-6">
+          <div class="text-8xl mb-6 animate-float inline-block">🍽️</div>
+          <h2 class="text-2xl font-extrabold mb-2">메뉴 고민 끝!</h2>
+          <p class="text-white/70 mb-8 text-sm">버튼 한 번이면 충분해요</p>
+          <button id="pickBtn" class="btn-press w-full bg-white text-pink-600 font-extrabold py-5 rounded-2xl text-lg shadow-xl shadow-black/20">
+            🎲 랜덤으로 골라줘
+          </button>
+        </div>
+      `;
+      document.getElementById('pickBtn').addEventListener('click', pickFood);
+    }
+
+    function renderLoading() {
+      card.innerHTML = `
+        <div class="text-center py-6">
+          <div class="h-32 flex items-center justify-center mb-4">
+            <div id="rouletteEmoji" class="text-8xl roulette-emoji">🍜</div>
+          </div>
+          <h2 class="text-xl font-bold mb-1">운명을 뽑는 중...</h2>
+          <p class="text-white/60 text-sm">잠시만 기다려줘요</p>
+          <div class="flex justify-center gap-1.5 mt-6">
+            <span class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay: 0s"></span>
+            <span class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay: 0.15s"></span>
+            <span class="w-2 h-2 bg-white rounded-full animate-bounce" style="animation-delay: 0.3s"></span>
+          </div>
+        </div>
+      `;
+
+      const el = document.getElementById('rouletteEmoji');
+      const emojis = foods.map(f => f.emoji);
+      let i = Math.floor(Math.random() * emojis.length);
+      return setInterval(() => {
+        i = (i + 1) % emojis.length;
+        el.textContent = emojis[i];
+      }, 90);
+    }
+
+    function renderResult(food) {
+      card.innerHTML = `
+        <div class="text-center py-4 animate-pop">
+          <div class="inline-block text-[11px] font-bold bg-white/20 border border-white/20 px-3 py-1 rounded-full mb-5 tracking-[0.15em]">
+            ${food.tag}
+          </div>
+          <div class="text-[110px] leading-none mb-4 animate-float inline-block">${food.emoji}</div>
+          <h2 class="text-4xl font-black mb-3 tracking-tight">${food.name}</h2>
+          <p class="text-white/80 text-base mb-8 px-2">${food.desc}</p>
+          <div class="flex gap-3">
+            <button id="retryBtn" class="btn-press flex-1 bg-white/15 border border-white/25 text-white font-bold py-4 rounded-2xl">
+              🔄 다시
+            </button>
+            <button id="shareBtn" class="btn-press flex-1 bg-white text-pink-600 font-extrabold py-4 rounded-2xl shadow-xl shadow-black/20">
+              📋 공유
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('retryBtn').addEventListener('click', pickFood);
+      document.getElementById('shareBtn').addEventListener('click', shareFood);
+    }
+
+    function pickFood() {
+      const spinner = renderLoading();
+
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * foods.length);
+      } while (idx === lastIdx && foods.length > 1);
+      lastIdx = idx;
+      currentFood = foods[idx];
+
+      setTimeout(() => {
+        clearInterval(spinner);
+        renderResult(currentFood);
+        pickCount++;
+        countEl.textContent = pickCount;
+      }, 1400);
+    }
+
+    function shareFood() {
+      if (!currentFood) return;
+      const text = `오늘은 ${currentFood.emoji} ${currentFood.name} 어때요?\n"${currentFood.desc}"\n\n- 오늘 뭐 먹지? 🎲`;
+
+      if (navigator.share) {
+        navigator.share({ title: '오늘 뭐 먹지?', text })
+          .catch(() => copyText(text));
+      } else {
+        copyText(text);
+      }
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('복사됐어요 ✨'))
+          .catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('복사됐어요 ✨');
+      } catch {
+        showToast('복사에 실패했어요 😢');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      toast.style.transform = 'translate(-50%, 0)';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translate(-50%, 20px)';
+      }, 2000);
+    }
+
+    renderInitial();
+  </script>
+</body>
+</html>
